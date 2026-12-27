@@ -1,5 +1,6 @@
 use macroquad::prelude::*;
 
+#[derive(Copy, Clone, Hash, PartialEq, Eq, Debug)]
 pub struct Keybinds {
     pub move_center: Option<MouseButton>,
     pub recenter: Option<KeyCode>,
@@ -14,9 +15,19 @@ impl Keybinds {
     }
 }
 
+#[derive(Copy, Clone, PartialEq, Debug)]
 pub struct Camera {
     pub center: (f64, f64),
     pub zoom: f64
+}
+
+impl Default for Camera {
+    fn default() -> Self {
+        Self {
+            center: <(f64, f64)>::default(),
+            zoom: 2f64 * Self::DEFAULT_ZOOM_LEVEL / screen_height() as f64,
+        }
+    }
 }
 
 pub fn into_vec2((x, y): (f64, f64)) -> Vec2 {
@@ -31,7 +42,9 @@ pub fn screen_dimensions() -> Vec2 {
     Vec2::new(screen_width() / 2f32, screen_height() / 2f32)
 }
 
+#[derive(Copy, Clone, Hash, PartialEq, Eq, Debug, Default)]
 pub struct Action(pub u8);
+
 impl Action {
     pub const NONE: u8 = 0x00;
     pub const MOVE_CENTER: u8 = 0x01;
@@ -43,10 +56,7 @@ impl Camera {
     pub const DEFAULT_ZOOM_LEVEL: f64 = 5.0;
 
     pub fn new() -> Self {
-        Self {
-            center: <(f64, f64)>::default(),
-            zoom: 2f64 * Self::DEFAULT_ZOOM_LEVEL / screen_height() as f64,
-        }
+        Self::default()
     }
 
     pub fn camera_coords(&self, coords: &(f64, f64)) -> Vec2 {
@@ -62,14 +72,12 @@ impl Camera {
     pub fn process_input(&mut self, keybinds: &Keybinds) -> Action {
         let mut action = Action::NONE;
 
-        if let Some(move_center) = keybinds.move_center {
-            if is_mouse_button_down(move_center) {
-                let mouse_delta = from_vec2(mouse_delta_position());
-                let screen_dimensions = from_vec2(screen_dimensions());
-                self.center.0 += mouse_delta.0 * screen_dimensions.0 * self.zoom;
-                self.center.1 -= mouse_delta.1 * screen_dimensions.1 * self.zoom;
-                action |= Action::MOVE_CENTER;
-            }
+        if let Some(move_center) = keybinds.move_center && is_mouse_button_down(move_center) {
+            let mouse_delta = from_vec2(mouse_delta_position());
+            let screen_dimensions = from_vec2(screen_dimensions());
+            self.center.0 += mouse_delta.0 * screen_dimensions.0 * self.zoom;
+            self.center.1 -= mouse_delta.1 * screen_dimensions.1 * self.zoom;
+            action |= Action::MOVE_CENTER;
         }
 
         let mouse_scroll = mouse_wheel().1;
@@ -89,11 +97,9 @@ impl Camera {
             }
         }
 
-        if let Some(recenter) = keybinds.recenter {
-            if is_key_down(recenter) {
-                self.center = <(f64, f64)>::default();
-                self.zoom = 2f64 * Camera::DEFAULT_ZOOM_LEVEL / screen_height() as f64;
-            }
+        if let Some(recenter) = keybinds.recenter && is_key_down(recenter) {
+            self.center = <(f64, f64)>::default();
+            self.zoom = 2f64 * Camera::DEFAULT_ZOOM_LEVEL / screen_height() as f64;
         }
 
         Action(action)
